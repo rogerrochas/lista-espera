@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Lista de Espera</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:#000;min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:'Courier New',monospace;padding:1rem}
+  canvas{position:fixed;top:0;left:0;width:100%;height:100%;opacity:0.07;pointer-events:none;z-index:0}
+  .card{position:relative;z-index:1;width:100%;max-width:440px;background:rgba(0,0,0,0.92);border:1px solid #0f0;border-radius:12px;padding:2.5rem 2rem}
+  .badge{display:inline-flex;align-items:center;gap:8px;background:#001a00;border:1px solid #0f0;border-radius:20px;padding:5px 14px;font-size:11px;color:#0f0;margin-bottom:1.75rem;letter-spacing:1.5px}
+  .dot{width:6px;height:6px;border-radius:50%;background:#0f0;animation:blink 1.2s infinite}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:0.15}}
+  h1{font-size:24px;font-weight:400;color:#0f0;margin-bottom:0.4rem;letter-spacing:-0.5px}
+  h1 span{color:#00ff88}
+  .sub{font-size:13px;color:#2d6b2d;margin-bottom:2rem;letter-spacing:0.3px}
+  .field{margin-bottom:1.1rem}
+  label{display:block;font-size:10px;color:#2d6b2d;margin-bottom:6px;letter-spacing:2px;text-transform:uppercase}
+  input{width:100%;background:#000;border:1px solid #0d3b0d;border-radius:8px;padding:11px 14px;font-family:'Courier New',monospace;font-size:14px;color:#0f0;outline:none;transition:border-color 0.2s}
+  input::placeholder{color:#0d3b0d}
+  input:focus{border-color:#0f0}
+  .err{font-size:11px;color:#f04444;margin-top:5px;display:none;letter-spacing:0.5px}
+  button{width:100%;margin-top:0.75rem;background:#001a00;border:1px solid #0f0;border-radius:8px;padding:13px;font-family:'Courier New',monospace;font-size:13px;color:#0f0;cursor:pointer;letter-spacing:2px;text-transform:uppercase;transition:all 0.2s}
+  button:hover:not(:disabled){background:#002800}
+  button:disabled{opacity:0.5;cursor:not-allowed}
+  .footer{margin-top:1.25rem;font-size:11px;color:#1a4a1a;text-align:center;letter-spacing:0.5px}
+  .success{display:none;text-align:center;padding:1rem 0}
+  .success .check{font-size:40px;color:#0f0;margin-bottom:1.25rem}
+  .success h2{font-size:18px;font-weight:400;color:#0f0;margin-bottom:0.75rem;letter-spacing:0.5px}
+  .success p{font-size:13px;color:#2d6b2d;line-height:1.8;letter-spacing:0.3px}
+  .success .code{font-size:11px;color:#1a4a1a;margin-top:1rem;border-top:1px solid #0d3b0d;padding-top:1rem}
+</style>
+</head>
+<body>
+
+<canvas id="rain"></canvas>
+
+<div class="card">
+
+  <div id="formView">
+    <div class="badge"><span class="dot"></span>LISTA DE ESPERA ATIVA</div>
+    <h1>acesso <span>antecipado_</span></h1>
+    <p class="sub">// entre na fila. seja o primeiro a saber.</p>
+
+    <div class="field">
+      <label>nome</label>
+      <input type="text" id="nome" placeholder="seu_nome" autocomplete="off"/>
+      <div class="err" id="err-nome">campo obrigatório</div>
+    </div>
+    <div class="field">
+      <label>email</label>
+      <input type="email" id="email" placeholder="seu@email.com" autocomplete="off"/>
+      <div class="err" id="err-email">email inválido</div>
+    </div>
+    <div class="field">
+      <label>whatsapp</label>
+      <input type="tel" id="whats" placeholder="(11) 99999-9999" autocomplete="off"/>
+      <div class="err" id="err-whats">campo obrigatório</div>
+    </div>
+
+    <button id="btn" onclick="enviar()">› entrar na lista</button>
+    <p class="footer">// nenhum dado é compartilhado. zero spam.</p>
+  </div>
+
+  <div class="success" id="successView">
+    <div class="check">✓</div>
+    <h2>você está na lista.</h2>
+    <p>vamos te avisar em primeira mão<br>quando as vagas abrirem.</p>
+    <p class="code">// posição confirmada. aguarde o sinal.</p>
+  </div>
+
+</div>
+
+<script>
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby3UCQEG0Lp_A_f1Z38ChEnQWXcPe7mi3Pf5bmcU6iuKkgLyldrlvOq1IgJ8Nm8mWXvFg/exec';
+
+const c = document.getElementById('rain');
+const ctx = c.getContext('2d');
+function resizeCanvas(){c.width=window.innerWidth;c.height=window.innerHeight;}
+resizeCanvas();
+window.addEventListener('resize',resizeCanvas);
+const chars='アイウエオ01101010ナニヌネノカキクケコ111000'.split('');
+let drops=[];
+function initDrops(){drops=Array(Math.floor(c.width/16)).fill(1);}
+initDrops();
+window.addEventListener('resize',initDrops);
+function drawRain(){
+  ctx.fillStyle='rgba(0,0,0,0.05)';
+  ctx.fillRect(0,0,c.width,c.height);
+  ctx.fillStyle='#0f0';
+  ctx.font='13px monospace';
+  drops.forEach((y,i)=>{
+    ctx.fillText(chars[Math.floor(Math.random()*chars.length)],i*16,y*16);
+    if(y*16>c.height&&Math.random()>0.975)drops[i]=0;
+    drops[i]++;
+  });
+}
+setInterval(drawRain,50);
+
+function validate(){
+  let ok=true;
+  const n=document.getElementById('nome').value.trim();
+  const e=document.getElementById('email').value.trim();
+  const w=document.getElementById('whats').value.trim();
+  const show=(id,v)=>{document.getElementById(id).style.display=v?'none':'block';};
+  show('err-nome',n); if(!n)ok=false;
+  const emailOk=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
+  show('err-email',emailOk); if(!emailOk)ok=false;
+  show('err-whats',w); if(!w)ok=false;
+  return ok;
+}
+
+async function enviar(){
+  if(!validate())return;
+  const btn=document.getElementById('btn');
+  btn.textContent='› enviando...';
+  btn.disabled=true;
+  const payload={
+    nome:document.getElementById('nome').value.trim(),
+    email:document.getElementById('email').value.trim(),
+    whatsapp:document.getElementById('whats').value.trim()
+  };
+  try{
+    await fetch(SCRIPT_URL,{
+      method:'POST',
+      mode:'no-cors',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(payload)
+    });
+  }catch(err){
+    console.error(err);
+  }
+  document.getElementById('formView').style.display='none';
+  document.getElementById('successView').style.display='block';
+}
+</script>
+</body>
+</html>
